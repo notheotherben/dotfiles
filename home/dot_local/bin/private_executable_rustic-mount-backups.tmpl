@@ -33,10 +33,31 @@ fail() {
   exit 1
 }
 
+# Global hooks run for every rustic command, so a manual `rustic snapshots` can
+# overlap the hourly job. Never pull the share out from under another run. The
+# hook's parent is the rustic that invoked it.
+others_running() {
+  pgrep -x rustic | grep -v -x "$PPID" | grep -q .
+}
+
+# The bare mountpoint must never accept writes. Sleep kills soft SMB mounts, and
+# when the share drops mid-run the path falls through to this directory: rustic
+# then read an "empty" repository and wrote a full 27 GiB backup to the local
+# disk, twice. Read-only + immutable turns that into an I/O error and a failed
+# run instead. mount_smbfs mounts over such a directory without complaint.
+guard_mountpoint() {
+  mkdir -p "$(dirname "$mountpoint")"
+  [ -d "$mountpoint" ] || mkdir "$mountpoint"
+  if [ -n "$(ls -A "$mountpoint")" ]; then
+    fail "$mountpoint is not empty while unmounted: stray local repository data, move it away"
+  fi
+  chflags nouchg "$mountpoint"
+  chmod 0500 "$mountpoint"
+  chflags uchg "$mountpoint"
+}
+
 case "${1:-mount}" in
   mount)
-    mkdir -p "$mountpoint"
-
     # After wake the tailnet path to the NAS can take a while to pass traffic.
     # Poll the SMB port instead of connecting blind; give up loudly after ~2 min.
     n=0
@@ -46,20 +67,27 @@ case "${1:-mount}" in
       sleep 5
     done
 
-    # A mount left over from a previous run is probably stale after sleep.
     if is_mounted; then
+      # Reuse a healthy mount; replace one that died across a sleep.
+      [ -f "$mountpoint/config" ] && exit 0
+      others_running && fail "$mountpoint is unhealthy but another rustic is using it"
       diskutil unmount force "$mountpoint" >/dev/null 2>&1 \
         || umount -f "$mountpoint" \
         || fail "could not unmount stale $mountpoint"
     fi
 
+    guard_mountpoint
+
     # Percent-encode every byte so URL-reserved characters in the password survive.
     encoded=$(printf '%s' "$password" | od -An -tx1 -v | tr -d ' \n' | sed 's/../%&/g')
     mount_smbfs -N -o nobrowse,soft "//$user:$encoded@$server/$share" "$mountpoint" \
       || fail "mount_smbfs failed for //$user@$server/$share"
+
+    [ -f "$mountpoint/config" ] \
+      || fail "mounted //$user@$server/$share but found no rustic repository config in it"
     ;;
   unmount)
-    if is_mounted; then
+    if is_mounted && ! others_running; then
       diskutil unmount "$mountpoint" >/dev/null 2>&1 || umount "$mountpoint"
     fi
     ;;

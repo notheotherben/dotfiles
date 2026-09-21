@@ -7,10 +7,14 @@
 	<string>dev.pannell.rustic-backup</string>
 	<key>ProgramArguments</key>
 	<array>
-		<!-- caffeinate -i: the job usually fires from a dark wake, and an idle
-		     sleep mid-run drops the SMB session under rustic. -->
+		<!-- The job usually fires from a dark wake that lasts seconds. -s holds
+		     off system sleep (Sleep Service / Maintenance sleep ignore -i) so the
+		     run can finish; it only works on AC. On battery the run is frozen by
+		     sleep, the SMB mount dies, and the guarded mountpoint makes it fail
+		     cleanly instead of writing to the local disk. -->
 		<string>/usr/bin/caffeinate</string>
 		<string>-i</string>
+		<string>-s</string>
 		<string>/opt/homebrew/bin/rustic</string>
 		<string>backup</string>
 	</array>

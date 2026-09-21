@@ -81,7 +81,10 @@ config, the backup units.
   unmounts it afterwards. Finder-style mounting (`osascript`, `open`) is
   deliberately avoided: on a failed connect it pops a dialog that blocks a
   background job until someone dismisses it, and launchd skips every later run
-  while the stuck one is alive.
+  while the stuck one is alive. The bare mountpoint under `~/.local/mnt` is kept
+  read-only and immutable (`chflags uchg`), so if sleep kills the mount mid-run
+  rustic gets an I/O error rather than quietly building a repository on the
+  local disk.
 
 ### CachyOS / Arch
 
