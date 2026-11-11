@@ -27,6 +27,11 @@ hl.config({
     xwayland = {
         force_zero_scaling = true
     },
+    layers = {
+        -- Notification toasts open on the top layer. Left on, each one lands above
+        -- a fullscreen game and takes the pointer from it when it maps.
+        allow_new_top_layers_over_existing_fullscreen = false,
+    },
     ecosystem = {
         no_update_news = true,
         no_donation_nag = true,

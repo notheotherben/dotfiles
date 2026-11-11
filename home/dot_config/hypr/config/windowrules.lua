@@ -67,6 +67,32 @@ hl.window_rule({
     idle_inhibit     = "always"
 })
 
+-- Hold notifications while a game has focus. Keeping top layers under fullscreen
+-- windows (misc.lua) only covers fullscreen games; a windowed one still gets
+-- toasts mapped over it. The marker file records that this handler was the one
+-- to enable Do Not Disturb, so a DND that was already on is left alone, and it
+-- lives outside Lua so a config reload mid-game cannot strand DND on.
+local dndMarker  = '"$XDG_RUNTIME_DIR/hypr-game-dnd"'
+local dndAcquire = 'test "$(noctalia msg notification-dnd-status)" = off && noctalia msg notification-dnd-set on && touch ' .. dndMarker
+local dndRelease = 'test -e ' .. dndMarker .. ' && rm ' .. dndMarker .. ' && noctalia msg notification-dnd-set off'
+local gameFocused = nil
+local function holdNotifications(gaming)
+    if gaming == gameFocused then return end
+    gameFocused = gaming
+    hl.exec_cmd(gaming and dndAcquire or dndRelease)
+end
+-- The focused window is queried rather than taken from the event: when a window
+-- closes onto an empty workspace, window.active still reports the closed one.
+-- `closing` is the window on its way out, which is still focused at that point.
+local function syncNotificationHold(closing)
+    local active = hl.get_active_window()
+    local gaming = active ~= nil and active.content_type == "game"
+    holdNotifications(gaming and (closing == nil or active.address ~= closing.address))
+end
+hl.on("window.active", function() syncNotificationHold() end)
+hl.on("window.close", function(window) syncNotificationHold(window) end)
+hl.on("workspace.active", function() syncNotificationHold() end)
+
 -- Apps
 hl.window_rule({ match = { class = "^(.*\\.exe)$", float = true }, monitor = PRIMARY_MONITOR, center = true, fullscreen_state = 0 })
 hl.window_rule({ match = { class = "^(.*[Ll]auncher.*)$" }, float = true, monitor = PRIMARY_MONITOR })
