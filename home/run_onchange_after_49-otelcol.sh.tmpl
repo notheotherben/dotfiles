@@ -1,6 +1,6 @@
 #!/bin/sh
 # OpenTelemetry on the desktop: a native otelcol-contrib service shipping
-# journald logs and host metrics to telemetry.sierrasoftworks.com, plus the
+# journald logs and host metrics to opentelemetry.raptor-perch.ts.net, plus the
 # eBPF profiler for whole-host continuous profiling (the same collector
 # distribution infra-ansible's otel_ebpf_profiler role runs on the cluster
 # nodes — but from the release binary, not a privileged docker container:
@@ -81,7 +81,8 @@ install_stdin /etc/systemd/system/otelcol.service <<EOF
 [Unit]
 Description=OpenTelemetry Collector (journald logs + host metrics)
 Documentation=https://opentelemetry.io/docs/collector/
-After=network-online.target
+# The endpoint is tailnet-only, so start once tailscaled is up.
+After=network-online.target tailscaled.service
 Wants=network-online.target
 
 [Service]
@@ -136,7 +137,8 @@ install_stdin /etc/systemd/system/otel-ebpf-profiler.service <<EOF
 [Unit]
 Description=OpenTelemetry eBPF profiler (continuous profiling agent)
 Documentation=https://github.com/open-telemetry/opentelemetry-ebpf-profiler
-After=network-online.target
+# The endpoint is tailnet-only, so start once tailscaled is up.
+After=network-online.target tailscaled.service
 Wants=network-online.target
 
 [Service]

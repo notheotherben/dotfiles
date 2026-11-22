@@ -1,7 +1,7 @@
 # Local OpenTelemetry Collector for the CachyOS desktop: journald logs and
-# host metrics, forwarded over OTLP HTTP to the cluster collector at
-# telemetry.sierrasoftworks.com, which owns all format parsing and the
-# fan-out to Loki/Mimir/Tempo, Honeycomb, and Grafana Cloud.
+# host metrics, forwarded over OTLP HTTP to the cluster collector's tailnet
+# endpoint (opentelemetry.raptor-perch.ts.net), which owns all format parsing
+# and the fan-out to Loki/Mimir/Tempo, Honeycomb, and Grafana Cloud.
 #
 # Deliberately no OTLP (or any other) listener: apps on this machine ship
 # their own telemetry straight to telemetry.sierrasoftworks.com via the
@@ -158,12 +158,13 @@ processors:
           - set(log.attributes["level"], log.severity_text) where log.severity_text != ""
 
 exporters:
-  # The cluster collector; it fans out to Loki/Mimir/Tempo, Honeycomb, and
-  # Grafana Cloud, so nothing is exported from here directly. The persistent
-  # queue rides out the offline stretches a desktop actually has (suspend,
-  # reboots, flaky Wi-Fi) instead of dropping whatever was in memory.
+  # The cluster collector over the tailnet (OTLP/HTTP with TLS on 4318); it
+  # fans out to Loki/Mimir/Tempo, Honeycomb, and Grafana Cloud, so nothing is
+  # exported from here directly. The persistent queue rides out the offline
+  # stretches a desktop actually has (suspend, reboots, flaky Wi-Fi,
+  # tailscaled not up yet) instead of dropping whatever was in memory.
   otlp_http/sierrasoftworks:
-    endpoint: https://telemetry.sierrasoftworks.com
+    endpoint: https://opentelemetry.raptor-perch.ts.net:4318
     sending_queue:
       storage: file_storage
 

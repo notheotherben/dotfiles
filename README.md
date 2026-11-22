@@ -114,12 +114,13 @@ config, the backup units.
 - **pam_faillock** loosened to 10 failures / 60 seconds, for the reason in the
   next section.
 - **Host telemetry**: a native `otelcol-contrib` service ships journald logs
-  and host metrics to `telemetry.sierrasoftworks.com`, and the OTel eBPF
+  and host metrics to `opentelemetry.raptor-perch.ts.net` (tailnet), and the OTel eBPF
   profiler (the `otelcol-ebpf-profiler` release binary, run as root with a
   `kptr_restrict` override — CachyOS's default of 2 blanks `/proc/kallsyms`
   even for root) adds whole-host continuous profiling.
   `OTEL_EXPORTER_OTLP_*` is set session-wide
-  (`environment.d` + mise) so instrumented apps default to the same endpoint.
+  (`environment.d` + mise) so instrumented apps default to
+  `telemetry.sierrasoftworks.com`.
   Configs live in `home/dot_config/otelcol/`; the install is
   `run_onchange_after_49-otelcol`.
 

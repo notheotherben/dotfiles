@@ -5,11 +5,11 @@
 # container.
 #
 # Unlike the cluster nodes, there is no node-local OTLP listener to forward
-# through: profiles ship straight to the cluster collector's public gRPC
-# ingest (Caddy routes gRPC on telemetry.sierrasoftworks.com to the otlpgrpc
-# port — the same path the analytics service uses), and its `profiles`
-# pipeline passes them to Pyroscope. TLS is the exporter default; no
-# `insecure` override here because this crosses the public internet.
+# through: profiles ship straight to the cluster collector's tailnet gRPC
+# ingest (opentelemetry.raptor-perch.ts.net:4317), and its `profiles`
+# pipeline passes them to Pyroscope. That port is plaintext gRPC (h2c) —
+# only 4318 terminates TLS — so `insecure` is set; the hop is still
+# WireGuard-encrypted by Tailscale and never leaves the tailnet.
 #
 # This file is chezmoi-managed; run_onchange_after_49-otelcol.sh installs it
 # to /etc/otel-ebpf-profiler/config.yaml and restarts the service.
@@ -22,7 +22,9 @@ receivers:
 
 exporters:
   otlp_grpc:
-    endpoint: telemetry.sierrasoftworks.com:443
+    endpoint: opentelemetry.raptor-perch.ts.net:4317
+    tls:
+      insecure: true
 
 service:
   pipelines:
