@@ -20,7 +20,7 @@ if command -v atuin >/dev/null 2>&1; then
   eval "$(atuin init zsh)"
 fi
 
-# git-tool integration
+# git-tool integration (defines the gt function)
 if command -v git-tool >/dev/null 2>&1; then
   eval "$(git-tool shell-init zsh)"
 fi
@@ -38,5 +38,4 @@ done
 unset zsh_hl
 
 # Aliases
-alias gt='git-tool'
 alias http='xh'

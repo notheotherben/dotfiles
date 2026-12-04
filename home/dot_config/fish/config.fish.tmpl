@@ -29,9 +29,10 @@ if type -q atuin
     atuin init fish | source
 end
 
-# git-tool integration + completions
+# git-tool integration + completions (defines the gt function)
 if type -q git-tool
     git-tool shell-init fish | source
+    # shell-init only completes gt and git-tool's absolute path, not the bare name.
     complete -f -c git-tool -a "(git-tool complete (commandline -cp))"
 end
 
@@ -54,7 +55,6 @@ if test -f ~/export-esp.sh
 end
 
 # Aliases (was nix environment.shellAliases / home.shellAliases)
-alias gt 'git-tool'
 alias http 'xh'
 alias vi 'vim'
 alias nomad-login 'set -gx NOMAD_TOKEN (nomad login -t \'{{ "{{ .SecretID }}" }}\')'
