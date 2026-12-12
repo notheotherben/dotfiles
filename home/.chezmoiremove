@@ -1,0 +1,2 @@
+# Replaced by the REST backup server; chezmoi only deletes what is listed here.
+.local/bin/rustic-mount-backups

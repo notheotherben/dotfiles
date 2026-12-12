@@ -1,16 +1,6 @@
 {{- with $root := . }}
-{{- with $details := onepasswordDetailsFields "z54pr2l2qi4hrkhlkp6wn2pfji" -}}
 {{- with $fields := onepasswordItemFields "z54pr2l2qi4hrkhlkp6wn2pfji" -}}
-{{- /* macOS: the LaunchAgent mounts the SMB share under ~/.local/mnt with
-       ~/.local/bin/rustic-mount-backups (headless mount_smbfs; see that script
-       for why not osascript). Linux: fstab mounts it at /backup on boot, so the
-       hook only asserts it's there. */ -}}
-{{- $darwin := eq $root.chezmoi.os "darwin" -}}
-{{- $mount := printf "%s/.local/mnt/%s" $root.chezmoi.homeDir $fields.volume.value -}}
-{{- $mountHook := printf "%s/.local/bin/rustic-mount-backups" $root.chezmoi.homeDir -}}
-{{- if not $darwin -}}
-{{- $mount = "/backup" -}}
-{{- end -}}
+{{- $repository := printf "https://backup-inner.%s/" $fields.domain.value -}}
 {{- $checkin := printf "https://status.sierrasoftworks.com/api/v1/cron/backup.%s/check-in?token=%s&status=" $root.chezmoi.hostname $fields.cron_token.value -}}
 [global]
 opentelemetry = "{{ $fields.telemetry.value }}/v1/metrics"
@@ -20,28 +10,24 @@ opentelemetry = "{{ $fields.telemetry.value }}/v1/metrics"
 [global.hooks]
 run-before = [
   { command = "curl", args = ["-sS", "-f", "-m", "15", "-o", "/dev/null", "{{ $checkin }}running"], on-failure = "warn" },
-{{- if $darwin }}
-  { command = {{ $mountHook | toJson }}, args = ["mount"] }
-{{- else }}
-  { command = "mountpoint", args = ["-q", {{ $mount | toJson }}] }
-{{- end }}
+  # After wake the tailnet can take a while to pass traffic: wait up to ~2 min
+  # for the server. Only warn on failure, because rustic skips the run-failed
+  # hooks when a run-before hook fails; opening the repository then fails and
+  # reports itself to the monitor.
+  { command = "curl", args = ["-sS", "-f", "-m", "15", "--retry", "24", "--retry-delay", "5", "--retry-max-time", "120", "--retry-all-errors", "-o", "/dev/null", "{{ $repository }}config"], on-failure = "warn" }
 ]
 run-after = [
-{{- if $darwin }}
-  { command = {{ $mountHook | toJson }}, args = ["unmount"], on-failure = "warn" },
-{{- end }}
   { command = "curl", args = ["-sS", "-f", "-m", "15", "-o", "/dev/null", "{{ $checkin }}succeeded"], on-failure = "warn" }
 ]
 run-failed = [
-{{- if $darwin }}
-  { command = {{ $mountHook | toJson }}, args = ["unmount"], on-failure = "warn" },
-{{- end }}
   { command = "curl", args = ["-sS", "-f", "-m", "15", "-o", "/dev/null", "{{ $checkin }}failed"], on-failure = "warn" }
 ]
 
+# A restic REST server on the tailnet, shared with other hosts. It takes no
+# login from tailnet devices; the password only unlocks the repository.
 [repository]
-repository = '{{ $mount }}/'
-password = '{{- $fields.encryption.value -}}'
+repository = 'rest:{{ $repository }}'
+password = '{{- $fields.encryption_inner.value -}}'
 
 [snapshot-filter]
 filter-hosts = ["{{ $root.chezmoi.hostname }}", "{{ $root.chezmoi.hostname }}.{{ $fields.domain.value -}}"]
@@ -51,10 +37,8 @@ exclude-if-present = [".nobackup", "CACHEDIR.TAG"]
 host = "{{ $root.chezmoi.hostname }}.{{ $fields.domain.value -}}"
 git-ignore = true
 metrics-job = "{{ $root.chezmoi.hostname }}.{{ $fields.domain.value -}}"
-{{- if $darwin }}
-# The repository is mounted inside $HOME; never back it up into itself.
+# Never back up network shares mounted inside $HOME.
 globs = ["!{{ $root.chezmoi.homeDir }}/.local/mnt"]
-{{- end }}
 
 [backup.metrics-labels]
 "service.name" = "rustic"
@@ -69,6 +53,5 @@ keep-tags = []
 keep-within-daily = "7 days"
 keep-monthly = 5
 keep-yearly = 2
-{{- end -}}
 {{- end -}}
 {{- end -}}

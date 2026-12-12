@@ -1,7 +1,6 @@
 [Unit]
 Description=rustic backup
 Documentation=https://rustic.cli.rs/
-RequiresMountsFor=/backup
 
 [Service]
 Type=oneshot

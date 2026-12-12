@@ -10,8 +10,7 @@
 		<!-- The job usually fires from a dark wake that lasts seconds. -s holds
 		     off system sleep (Sleep Service / Maintenance sleep ignore -i) so the
 		     run can finish; it only works on AC. On battery the run is frozen by
-		     sleep, the SMB mount dies, and the guarded mountpoint makes it fail
-		     cleanly instead of writing to the local disk. -->
+		     sleep and either resumes on wake or fails and is retried next hour. -->
 		<string>/usr/bin/caffeinate</string>
 		<string>-i</string>
 		<string>-s</string>
