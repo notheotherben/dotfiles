@@ -23,7 +23,8 @@ vault = "latest"
 
 # SierraSoftworks. No Arch or AUR package, and the Homebrew tap just repackages
 # these same GitHub release binaries, so mise fetches them directly everywhere.
-"github:SierraSoftworks/git-tool" = "latest"
+# Pinned to v4 because the shell configs rely on its shell-init defining `gt`.
+"github:SierraSoftworks/git-tool" = "4"
 "github:SierraSoftworks/shig" = "latest"
 "github:SierraSoftworks/tailservice" = "latest"
 
