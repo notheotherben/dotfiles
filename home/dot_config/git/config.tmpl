@@ -8,6 +8,10 @@
 	signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILps0qzyssGwA6UyIxBOgHg1RhA92zlY4GKdASmERLUl
 [commit]
 	gpgsign = true
+[gitbutler]
+	# Set globally so that GitButler reports a signing failure instead of
+	# turning signing off for the repository. A repository-local value still wins.
+	signCommits = true
 [gpg]
 	format = ssh
 [gpg "ssh"]
